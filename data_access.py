@@ -27,6 +27,10 @@ CACHE_DIR = "./cache"
 
 # LATS = np.linspace(-60, 90, 600)
 # LONS = np.linspace(0, 359.75, 1440)
+# LATS = np.linspace(-60, 90, 600)
+# # LONS = np.linspace(-180, 179.75, 1440)
+# LONS = np.linspace(-180, 179.75, 1440)
+
 LATS = np.linspace(-60, 90, 600)
 LONS = np.linspace(-180, 179.75, 1440)
 
@@ -55,3 +59,38 @@ def get_data(variable, model, scenario, year, day_of_year):
 	
 def kelvin_to_celsius(data):
     return data - 273.15
+
+# annual mean calculation
+MID_MONTH_DAYS = [15, 46, 74, 105, 135, 166, 196, 227, 258, 288, 319, 349]
+
+
+def get_annual_mean(variable, model, scenario, year, n_samples=12):
+    samples = MID_MONTH_DAYS[:n_samples]
+    
+    stack = []
+    for doy in samples:
+        try:
+            d = get_data(variable, model, scenario, year, doy)
+            stack.append(d)
+        except Exception as e:
+            pass
+    
+    if len(stack) == 0:
+        return None
+    
+    # nanmean as some grid cells have NaN
+    return np.nanmean(np.array(stack), axis=0)
+
+
+# testing caching everything locally as .npy
+def cache_save(name, array):
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    path = os.path.join(CACHE_DIR, f"{name}.npy")
+    np.save(path, array)
+
+
+def cache_load(name):
+    path = os.path.join(CACHE_DIR, f"{name}.npy")
+    if os.path.exists(path):
+        return np.load(path)
+    return None
